@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  body {
+    background-color: #0f172a;
+    color: #38bdf8;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    overflow-y: auto; /* Allow vertical scrolling if content exceeds viewport height */
+    overflow-x: hidden; /* Prevent horizontal scrolling */
+    touch-action: none;
+  }
+  /* New container to control overall content width */
+  #game-wrapper {
+    width: min(100%, 400px); /* Fill 100% width up to 400px */
+    padding: 10px; /* Add padding here instead of body */
+    box-sizing: border-box; /* Include padding in the width calculation */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 { font-size: clamp(1.2rem, 4vw, 1.5rem); margin: 5px; color: #f8fafc; text-shadow: 0 0 10px #38bdf8; text-align: center;} /* Adjusted with clamp */
+  #scoreBoard {
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem); /* Adjusted with clamp */
+    font-weight: bold;
+    margin-bottom: 15px;
+    background: #1e293b;
+    padding: 10px 20px;
+    border-radius: 10px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #scoreBoard button {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 4px 8px;
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem); /* Adjusted with clamp */
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-left: 15px;
+    margin-top: 0;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  #scoreBoard button:last-child {
+    margin-right: 15px;
+  }
+  #scoreBoard button#resetButton {
+    margin-right: 20px;
+  }
+  #scoreBoard span {
+    margin-right: 15px;
+  }
+  #scoreBoard span:last-of-type {
+    margin-right: 0;
+  }
+
+  #scoreBoard button:hover {
+    background: #7dd3fc;
+    box-shadow: 0 0 8px rgba(125, 211, 252, 0.7);
+  }
+  canvas {
+    background-color: #020617;
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    max-width: 100%;
+    height: auto;
+    transition: transform 0.1s;
+  }
+  #game-over {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.95);
+    padding: 25px;
+    border-radius: 15px;
+    border: 2px solid #ef4444;
+    color: #ef4444;
+    text-align: center;
+    display: none;
+    box-shadow: 0 0 30px rgba(239, 68, 68, 0.6);
+  }
+  #game-over h2 { margin: 0 0 15px 0; font-size: clamp(1.1rem, 3.5vw, 1.4rem); } /* Adjusted with clamp */
+  #game-over button {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 10px 20px;
+    font-size: clamp(0.9rem, 3vw, 1.1rem); /* Adjusted with clamp */
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  #game-over button:hover { background: #7dd3fc; }
+  .controls-hint {
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem); /* Adjusted with clamp */
+    margin-top: 15px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.5;
+  }
+  /* Style for the slider container */
+  .sensitivity-setting {
+    margin-top: 10px;
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem); /* Adjusted with clamp */
+    color: #94a3b8;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .sensitivity-setting input[type="range"] {
+    width: 100px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #1e293b;
+    outline: none;
+    border-radius: 5px;
+    height: 6px;
+  }
+  .sensitivity-setting input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #38bdf8;
+    cursor: pointer;
+    margin-top: -5px;
+    box-shadow: 0 0 5px rgba(56, 189, 248, 0.7);
+  }
+  .sensitivity-setting input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #38bdf8;
+    cursor: pointer;
+    box-shadow: 0 0 5px rgba(56, 189, 248, 0.7);
+  }
+  /* New CSS for high score animation */
+  @keyframes highlightHighScore {
+    0% { transform: scale(1); color: #f8fafc; }
+    50% { transform: scale(1.2); color: #ffeb3b; text-shadow: 0 0 15px #ffeb3b; }
+    100% { transform: scale(1); color: #f8fafc; }
+  }
+  .highlight-high-score {
+    animation: highlightHighScore 0.8s ease-out;
+  }
+  #scoreBoard button#muteButton {
+    margin-left: 15px;
+  }
+</style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <h1>🤖AI 機器人知識吞噬者</h1>
+    <p style="font-size: clamp(0.6rem, 2vw, 0.7rem); margin-top: 5px; color: #94a3b8; text-align: center;">
+      💡知識: +5分 ⭐ 超級知識: +10分 🧪 隱形藥水: +20分 🐛 毒蛇: -5分
+    </p>
+    <div id="scoreBoard"><button id="resetButton" onclick="resetGame()">&#x21BA;</button>🏆<span id="highScore">0</span>🧠<span id="score">0</span>⚡<span id="speed">1</span><button id="pauseResumeButton" onclick="togglePause()">&#x23F8;</button><button id="muteButton" onclick="toggleMute()">&#x1F50A;</button></div>
+
+    <!-- New Audio Elements -->
+    <audio id="backgroundMusic" loop src=""></audio>
+    <audio id="eatSound" src=""></audio>
+
+    <div style="position: relative;">
+      <canvas id="gameCanvas" width="360" height="360"></canvas>
+      <div id="game-over">
+        <h2>結束！</h2>
+        <p>最終智慧指數: <span id="final-score">0</span></p>
+        <button onclick="resetGame()">重新啟動系統</button>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      🖥️ <b>桌機</b>：使用「上下左右」方向鍵控制<br>
+      📱 <b>手機</b>：在遊戲畫面上直接「滑動 (Swipe)」控制
+    </div>
+    <div class="sensitivity-setting">
+      <b>滑動靈敏度:</b>
+      <input type="range" id="swipeSensitivitySlider" min="10" max="50" value="20" step="5">
+      <span id="sensitivityValue">20</span>
+    </div>
+  </div>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const gridSize = 20;
+  const tileCount = canvas.width / gridSize;
+
+  let snake = [{ x: 8, y: 8 }];
+  let dx = 0;
+  let dy = 0;
+  let food = { x: 5, y: 5 };
+  let superFood = { x: -1, y: -1 }; // New item: Super Knowledge
+  let potion = { x: -1, y: -1 };    // New item: Invisible Potion
+  let poison = { x: 12, y: 12 };
+
+  let score = 0;
+  let highScore = 0; // New variable for high score
+  let speedLevel = 1;
+  let baseSpeed = 300; // Increased base speed for slower movement
+  let gameLoopTimeout;
+  let gameOver = false;
+  let hasStarted = false; // Prevent moving before first key/swipe
+  let musicStarted = false; // New flag to control music playback
+  let isPaused = false; // New variable for pause state
+  let isMuted = false; // New variable for mute state
+  let swipeSensitivity = 20; // Default swipe sensitivity
+
+  // Audio Elements
+  const backgroundMusic = document.getElementById('backgroundMusic');
+  const eatSound = document.getElementById('eatSound');
+  const muteButton = document.getElementById('muteButton');
+
+  // Store original volumes
+  const originalBackgroundVolume = 0.3;
+  const originalEatSoundVolume = 1.0;
+
+  // Set initial volume for background music
+  if (backgroundMusic) {
+      backgroundMusic.volume = originalBackgroundVolume;
+  }
+  if (eatSound) {
+      eatSound.volume = originalEatSoundVolume;
+  }
+
+  document.addEventListener('keydown', changeDirection);
+
+  // Mobile Touch Event Listeners
+  let touchStartX = 0;
+  let touchStartY = 0;
+  canvas.addEventListener('touchstart', e => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+      e.preventDefault(); // Prevent scrolling
+  }, {passive: false});
+
+  canvas.addEventListener('touchend', e => {
+      let touchEndX = e.changedTouches[0].screenX;
+      let touchEndY = e.changedTouches[0].screenY;
+      handleSwipe(touchStartX, touchStartY, touchEndX, touchEndY);
+      e.preventDefault();
+  }, {passive: false});
+
+  canvas.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
+
+  // Swipe sensitivity slider event listener
+  document.getElementById('swipeSensitivitySlider').addEventListener('input', (event) => {
+    swipeSensitivity = parseInt(event.target.value);
+    document.getElementById('sensitivityValue').innerText = swipeSensitivity;
+  });
+
+  function handleSwipe(startX, startY, endX, endY) {
+      if(gameOver) return;
+      hasStarted = true;
+      if (!musicStarted && backgroundMusic && !isMuted) { // Start music on first interaction, only if not muted
+          backgroundMusic.play().catch(e => console.log("Background music autoplay prevented:", e));
+          musicStarted = true;
+      }
+      const diffX = endX - startX;
+      const diffY = endY - startY;
+      const currentThreshold = swipeSensitivity;
+
+      if (Math.abs(diffX) > Math.abs(diffY)) {
+          // Horizontal Swipe
+          if (diffX > currentThreshold && dx === 0) { dx = 1; dy = 0; }
+          else if (diffX < -currentThreshold && dx === 0) { dx = -1; dy = 0; }
+      } else {
+          // Vertical Swipe
+          if (diffY > currentThreshold && dy === 0) { dx = 0; dy = 1; }
+          else if (diffY < -currentThreshold && dy === 0) { dx = 0; dy = -1; }
+      }
+  }
+
+  function changeDirection(event) {
+    if(gameOver) return;
+    const LEFT_KEY = 37; const UP_KEY = 38; const RIGHT_KEY = 39; const DOWN_KEY = 40;
+    const keyPressed = event.keyCode;
+
+    // Check if arrow keys were pressed
+    if ([LEFT_KEY, UP_KEY, RIGHT_KEY, DOWN_KEY].includes(keyPressed)) {
+        hasStarted = true;
+        if (!musicStarted && backgroundMusic && !isMuted) { // Start music on first interaction, only if not muted
+            backgroundMusic.play().catch(e => console.log("Background music autoplay prevented:", e));
+            musicStarted = true;
+        }
+        // Prevent scrolling with arrow keys
+        event.preventDefault();
+    }
+
+    if (keyPressed === LEFT_KEY && dx === 0) { dx = -1; dy = 0; }
+    if (keyPressed === UP_KEY && dy === 0) { dx = 0; dy = -1; }
+    if (keyPressed === RIGHT_KEY && dx === 0) { dx = 1; dy = 0; }
+    if (keyPressed === DOWN_KEY && dy === 0) { dx = 0; dy = 1; }
+  }
+
+  // Function to call Python to save the score
+  async function saveScoreToDriveJS(currentScore) {
+      try {
+          await google.colab.kernel.invokeFunction('save_score_callback', [currentScore], {});
+          console.log('Score sent to Python for saving.');
+      } catch (e) {
+          console.error('Error invoking Python function to save score:', e);
+      }
+  }
+
+  function drawGame() {
+    if (gameOver) return;
+    if (isPaused) return; // If paused, just return, don't schedule next frame
+
+    clearCanvas();
+    if(hasStarted) {
+        moveSnake();
+        checkCollision(); // Check for self-collision after snake moves
+    }
+
+    if (gameOver) {
+        // Call Python function to save score before resetting
+        saveScoreToDriveJS(score);
+
+        if (score > highScore) {
+            highScore = score;
+            localStorage.setItem('snakeHighScore', highScore);
+            // Apply animation for new high score
+            const highScoreSpan = document.getElementById('highScore');
+            highScoreSpan.classList.add('highlight-high-score');
+            setTimeout(() => {
+                highScoreSpan.classList.remove('highlight-high-score');
+            }, 800);
+        }
+        document.getElementById("game-over").style.display = "block";
+        document.getElementById("final-score").innerText = score;
+        if (backgroundMusic) {
+            backgroundMusic.pause(); // Pause music on game over
+            backgroundMusic.currentTime = 0; // Reset music to start
+        }
+        return;
+    }
+
+    drawFood();
+    drawSuperFood(); // Draw Super Knowledge
+    drawPotion();    // Draw Invisible Potion
+    drawPoison();
+    drawSnake();
+
+    // Calculate speed based on speed level (faster as level up)
+    let currentSpeed = Math.max(60, baseSpeed - (speedLevel * 15));
+    gameLoopTimeout = setTimeout(drawGame, currentSpeed);
+  }
+
+  function togglePause() {
+    const pauseResumeButton = document.getElementById('pauseResumeButton');
+    if (isPaused) {
+      isPaused = false;
+      pauseResumeButton.innerHTML = '&#x23F8;'; // Pause symbol
+      if (musicStarted && backgroundMusic && !isMuted) {
+          backgroundMusic.play().catch(e => console.log("Background music autoplay prevented:", e));
+      }
+      drawGame(); // Resume game loop
+    }
+    else {
+      isPaused = true;
+      pauseResumeButton.innerHTML = '&#x25B6;'; // Play symbol
+      clearTimeout(gameLoopTimeout); // Stop the game loop
+      if (backgroundMusic) backgroundMusic.pause();
+    }
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    localStorage.setItem('isMuted', isMuted);
+    updateMuteState();
+  }
+
+  function updateMuteState() {
+    if (isMuted) {
+      if (backgroundMusic) backgroundMusic.volume = 0;
+      if (eatSound) eatSound.volume = 0;
+      muteButton.innerHTML = '&#x1F507;'; // Muted icon
+    } else {
+      if (backgroundMusic) backgroundMusic.volume = originalBackgroundVolume;
+      if (eatSound) eatSound.volume = originalEatSoundVolume;
+      muteButton.innerHTML = '&#x1F50A;'; // Unmuted icon
+      // If unmuted and game has started but music isn't playing, start it
+      if (hasStarted && !isPaused && !musicStarted) {
+          backgroundMusic.play().catch(e => console.log("Background music autoplay prevented on unmute:", e));
+          musicStarted = true;
+      }
+    }
+  }
+
+  function clearCanvas() {
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function generateNewCoordinates(excludeCoords = []) {
+      let newX, newY;
+      let valid = false;
+      while (!valid) {
+          newX = Math.floor(Math.random() * tileCount);
+          newY = Math.floor(Math.random() * tileCount);
+          valid = true;
+
+          // Check against snake parts
+          for (let part of snake) {
+              if (part.x === newX && part.y === newY) {
+                  valid = false;
+                  break;
+              }
+          }
+          if (!valid) continue;
+
+          // Check against excluded coordinates (other items)
+          for (let exCoord of excludeCoords) {
+              if (exCoord.x === newX && exCoord.y === newY) {
+                  valid = false;
+                  break;
+              }
+          }
+      }
+      return { x: newX, y: newY };
+  }
+
+  // New function for visual feedback when eating positive items
+  function applyBumpEffect() {
+      canvas.style.transform = "scale(1.02)"; // Slightly enlarge
+      setTimeout(() => {
+          canvas.style.transform = "scale(1)"; // Reset to normal
+      }, 100);
+  }
+
+  function placeItem(itemObj) {
+      const allItems = [food, superFood, potion, poison];
+      const otherActiveItems = allItems.filter(item => item !== itemObj); // Exclude itself
+      const newCoords = generateNewCoordinates(otherActiveItems);
+      itemObj.x = newCoords.x;
+      itemObj.y = newCoords.y;
+  }
+
+  function moveSnake() {
+    const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+    // Infinite Borders! (Wrap around)
+    if (head.x < 0) head.x = tileCount - 1;
+    if (head.x >= tileCount) head.x = 0;
+    if (head.y < 0) head.y = tileCount - 1;
+    if (head.y >= tileCount) head.y = 0;
+
+    snake.unshift(head);
+
+    let itemEaten = false;
+    let shouldMovePoison = false;
+
+    // Eaten Knowledge (💡)
+    if (head.x === food.x && head.y === food.y) {
+        score += 5;
+        speedLevel = Math.min(10, speedLevel + 1);
+        updateUI();
+        placeItem(food);
+        shouldMovePoison = true;
+        itemEaten = true;
+        if (eatSound && !isMuted) { eatSound.currentTime = 0; eatSound.play(); }
+        applyBumpEffect();
+    }
+    // Eaten Super Knowledge (⭐)
+    else if (head.x === superFood.x && head.y === superFood.y) {
+        score += 10;
+        speedLevel = Math.min(10, speedLevel + 2);
+        updateUI();
+        placeItem(superFood);
+        shouldMovePoison = true;
+        itemEaten = true;
+        if (eatSound && !isMuted) { eatSound.currentTime = 0; eatSound.play(); }
+        applyBumpEffect();
+    }
+    // Eaten Invisible Potion (🧪)
+    else if (head.x === potion.x && head.y === potion.y) {
+        score += 20;
+        speedLevel = Math.min(10, speedLevel + 3);
+        updateUI();
+        placeItem(potion);
+        shouldMovePoison = true;
+        itemEaten = true;
+        if (eatSound && !isMuted) { eatSound.currentTime = 0; eatSound.play(); }
+        applyBumpEffect();
+    }
+    // Eaten Poison (🐛)
+    else if (head.x === poison.x && head.y === poison.y) {
+        score = Math.max(0, score - 5);
+        speedLevel = Math.max(1, speedLevel - 1);
+        updateUI();
+
+        // Shrink snake: one for normal movement, one for penalty
+        if (snake.length > 1) snake.pop();
+        if(snake.length > 1) snake.pop();
+        else gameOver = true;
+
+        // Visual Glitch/Shake Effect (existing effect for negative item)
+        canvas.style.transform = "translate(8px, 8px) scale(0.98)";
+        setTimeout(() => canvas.style.transform = "translate(0, 0) scale(1)", 150);
+
+        placeItem(poison);
+        itemEaten = true;
+    }
+
+    if (snake.length === 0) {
+        gameOver = true;
+    }
+
+    if (!itemEaten) {
+        snake.pop(); // Normal movement (remove tail)
+    }
+
+    if (shouldMovePoison) {
+        placeItem(poison);
+    }
+  }
+
+  function updateUI() {
+      document.getElementById("score").innerText = score;
+      document.getElementById("speed").innerText = speedLevel;
+      document.getElementById("highScore").innerText = highScore;
+  }
+
+  function drawSnake() {
+    ctx.font = "18px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    snake.forEach((part, index) => {
+      let emoji = index === 0 ? "🤖" : "🟩";
+      // Slightly pulse the head
+      if(index === 0) {
+          ctx.font = "20px Arial";
+      }
+      else {
+          ctx.font = "16px Arial";
+      }
+      ctx.fillText(emoji, part.x * gridSize + gridSize/2, part.y * gridSize + gridSize/2);
+    });
+  }
+
+  function drawFood() {
+    ctx.font = "18px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("💡", food.x * gridSize + gridSize/2, food.y * gridSize + gridSize/2);
+  }
+
+  function drawSuperFood() {
+    if (superFood.x !== -1) {
+      ctx.font = "18px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⭐", superFood.x * gridSize + gridSize/2, superFood.y * gridSize + gridSize/2);
+    }
+  }
+
+  function drawPotion() {
+    if (potion.x !== -1) {
+      ctx.font = "18px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🧪", potion.x * gridSize + gridSize/2, potion.y * gridSize + gridSize/2);
+    }
+  }
+
+  function drawPoison() {
+    ctx.font = "18px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🐛", poison.x * gridSize + gridSize/2, poison.y * gridSize + gridSize/2);
+  }
+
+  function checkCollision() {
+    // Only die if it hits itself
+    for (let i = 1; i < snake.length; i++) {
+      if (snake[i].x === snake[0].x && snake[i].y === snake[0].y) {
+        gameOver = true;
+      }
+    }
+  }
+
+  function resetGame() {
+    snake = [{ x: 8, y: 8 }];
+    dx = 0; dy = 0;
+    score = 0;
+    speedLevel = 1;
+    gameOver = false;
+    hasStarted = false;
+    isPaused = false;
+
+    // Load mute state from localStorage and apply it
+    isMuted = (localStorage.getItem('isMuted') === 'true');
+    updateMuteState();
+
+    if (backgroundMusic && !isMuted) {
+        backgroundMusic.pause();
+        backgroundMusic.currentTime = 0;
+        backgroundMusic.play().catch(e => console.log("Background music autoplay prevented on reset:", e));
+        musicStarted = true;
+    } else if (isMuted) {
+        backgroundMusic.pause();
+        musicStarted = false;
+    }
+
+    document.getElementById("pauseResumeButton").innerHTML = "&#x23F8;";
+    highScore = parseInt(localStorage.getItem('snakeHighScore')) || 0;
+    updateUI();
+    document.getElementById("game-over").style.display = "none";
+    // Initialize all items
+    placeItem(food);
+    placeItem(superFood);
+    placeItem(potion);
+    placeItem(poison);
+    clearTimeout(gameLoopTimeout);
+
+    // Reset swipe sensitivity slider
+    swipeSensitivity = 20;
+    const slider = document.getElementById('swipeSensitivitySlider');
+    const sensitivityValueSpan = document.getElementById('sensitivityValue');
+    if (slider) {
+      slider.value = swipeSensitivity;
+    }
+    if (sensitivityValueSpan) {
+      sensitivityValueSpan.innerText = swipeSensitivity;
+    }
+
+    drawGame();
+  }
+
+  // Start initialization
+  resetGame();
+</script>
+</body>
+</html>
